@@ -1,8 +1,14 @@
 from liteparse import LiteParse
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
+from app.services.cv_parser import extract_profile, LLMUnavailable, ExtractionFailed
+import json
 
-MAX_BYTES = 5 * 1024 * 1024  # 5 MB is plenty for a CV
+from app.db import get_db
+from app.services.cv_parser import _clean as clean_profile
+
+
+MAX_BYTES = 5 * 1024 * 1024  # 5 mb
 
 
 def pdf_to_text(data: bytes) -> str:
@@ -31,4 +37,11 @@ async def extract(request):
     except Exception as e:
         return error("parse_failed", str(e), status=422)
 
-    return JSONResponse({"text": text})
+    try:
+        profile = await extract_profile(text)
+    except LLMUnavailable as e:
+        return error("llm_unavailable", str(e), status=503)
+    except ExtractionFailed as e:
+        return error("extraction_failed", str(e), status=502)
+
+    return JSONResponse(profile)

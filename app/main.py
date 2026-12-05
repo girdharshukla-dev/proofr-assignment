@@ -25,8 +25,8 @@ async def home(request):
 routes = [
     Route("/health", health),
     Route("/", home),
-    Mount("/static", StaticFiles(directory=BASE / "static"), name="static"),
     Route("/api/profile/extract", extract, methods=["POST"]),
+    Mount("/static", StaticFiles(directory=BASE / "static"), name="static"),
 ]
 
 
