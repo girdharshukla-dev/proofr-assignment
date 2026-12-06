@@ -32,8 +32,9 @@ async def write_email(context: dict) -> dict:
     }
     try:
         async with httpx2.AsyncClient(timeout=60) as client:
-            r = await client.post(URL, json=payload,
-                                  headers={"Authorization": f"Bearer {key}"})
+            r = await client.post(
+                URL, json=payload, headers={"Authorization": f"Bearer {key}"}
+            )
         r.raise_for_status()
         content = r.json()["choices"][0]["message"]["content"]
     except Exception as e:
@@ -43,11 +44,16 @@ async def write_email(context: dict) -> dict:
     if start == -1 or end == -1:
         raise ExtractionFailed("Model did not return JSON")
     try:
-        data = json.loads(content[start:end + 1])
+        data = json.loads(content[start : end + 1])
     except json.JSONDecodeError:
         raise ExtractionFailed("Model returned invalid JSON")
 
     subject, body = data.get("subject"), data.get("body")
-    if not (isinstance(subject, str) and isinstance(body, str) and subject.strip() and body.strip()):
+    if not (
+        isinstance(subject, str)
+        and isinstance(body, str)
+        and subject.strip()
+        and body.strip()
+    ):
         raise ExtractionFailed("Model reply was missing a subject or body")
     return {"subject": subject.strip(), "body": body.strip()}

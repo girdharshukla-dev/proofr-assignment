@@ -20,7 +20,9 @@ async def get_person(request):
             (person_id,),
         ).fetchone()
         if row is None:
-            return error("person_not_found", f"No person with id {person_id}", status=404)
+            return error(
+                "person_not_found", f"No person with id {person_id}", status=404
+            )
 
         prof_row = conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
 
@@ -37,28 +39,30 @@ async def get_person(request):
         score, in_common = score_person(profile, person)
         score = round(score, 2)
 
-    return JSONResponse({
-        "id": person["id"],
-        "name": person["name"],
-        "role": person["role"],
-        "education": person["education"],
-        "past_companies": person["past_companies"],
-        "skills": person["skills"],
-        "linkedin_url": person["linkedin_url"],
-        "email_status": person["email_status"],
-        "source": person["source"],
-        "company": {
-            "id": person["company_id"],
-            "name": person["company_name"],
-            "description": person["description"],
-            "sector": person["sector"],
-            "stage": person["stage"],
-            "city": person["company_city"],
-            "website": person["website"],
-            "founded_year": person["founded_year"],
-            "source": person["company_source"],
-            "why_included": person["why_included"],
-        },
-        "score": score,
-        "in_common": in_common,
-    })
+    return JSONResponse(
+        {
+            "id": person["id"],
+            "name": person["name"],
+            "role": person["role"],
+            "education": person["education"],
+            "past_companies": person["past_companies"],
+            "skills": person["skills"],
+            "linkedin_url": person["linkedin_url"],
+            "email_status": person["email_status"],
+            "source": person["source"],
+            "company": {
+                "id": person["company_id"],
+                "name": person["company_name"],
+                "description": person["description"],
+                "sector": person["sector"],
+                "stage": person["stage"],
+                "city": person["company_city"],
+                "website": person["website"],
+                "founded_year": person["founded_year"],
+                "source": person["company_source"],
+                "why_included": person["why_included"],
+            },
+            "score": score,
+            "in_common": in_common,
+        }
+    )
