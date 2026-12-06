@@ -11,6 +11,7 @@ from app.services.cv_parser import _clean as clean_profile
 MAX_BYTES = 5 * 1024 * 1024  # 5 mb
 LIST_FIELDS = ("education", "experience", "skills", "interests", "target_roles")
 
+
 def pdf_to_text(data: bytes) -> str:
     parser = LiteParse(output_format="markdown")
     return parser.parse(data).text

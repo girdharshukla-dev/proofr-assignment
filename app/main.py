@@ -6,9 +6,9 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 from contextlib import asynccontextmanager
-from app.routes.profile import extract, save_profile, get_profile
-
 from app.db import init_db
+from app.routes.profile import extract, save_profile, get_profile
+from app.routes.matches import run_matches, get_matches
 
 BASE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=BASE / "templates")
@@ -28,6 +28,8 @@ routes = [
     Route("/api/profile/extract", extract, methods=["POST"]),
     Route("/api/profile", save_profile, methods=["POST"]),
     Route("/api/profile", get_profile, methods=["GET"]),
+    Route("/api/matches/run", run_matches, methods=["POST"]),
+    Route("/api/matches", get_matches, methods=["GET"]),
     Mount("/static", StaticFiles(directory=BASE / "static"), name="static"),
 ]
 
