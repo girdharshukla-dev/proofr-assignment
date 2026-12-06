@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Your matches</h2>
+<div id="list" aria-busy="true">Finding people...</div>
+{% endblock %}
+
+{% block script %}
+<script>
+(async () => {
+  const box = $("list");
+  try {
+    const d = await api("/api/matches/run", { method: "POST", body: JSON.stringify({ limit: 20 }) });
+    box.removeAttribute("aria-busy");
+    if (!d.matches.length) {
+      box.innerHTML = '<p>No matches yet. Add interests or a college on your <a href="/">profile</a>.</p>';
+      return;
+    }
+    box.innerHTML = d.matches.map((m) => `
+      <article>
+        <header><strong>${esc(m.name)}</strong>, ${esc(m.role)} at ${esc(m.company.name)}
+          <small>(${esc(m.company.sector)}, ${esc(m.company.city)})</small></header>
+        <ul>${m.reasons.map((r) => `<li>${esc(r.text)}</li>`).join("")}</ul>
+        <footer>Score ${esc(m.score)} ·
+          <a href="/person/${m.person_id}">View profile</a> ·
+          <a href="/email/${m.person_id}">Draft email</a></footer>
+      </article>`).join("");
+  } catch (e) {
+    box.removeAttribute("aria-busy");
+    box.innerHTML = `<p>${esc(e.message)}. <a href="/">Go to your profile</a></p>`;
+  }
+})();
+</script>
+{% endblock %}

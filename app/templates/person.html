@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div id="box" aria-busy="true">Loading...</div>
+{% endblock %}
+
+{% block script %}
+<script>
+const id = {{ id }};
+const list = (a) => a.length ? a.map(esc).join(", ") : "Not listed";
+
+api(`/api/people/${id}`).then((p) => {
+  const c = p.company;
+  $("box").removeAttribute("aria-busy");
+  $("box").innerHTML = `
+    <h2>${esc(p.name)}</h2>
+    <p>${esc(p.role)} at <strong>${esc(c.name)}</strong></p>
+    <article>
+      <h4>What you have in common</h4>
+      ${p.in_common.length
+        ? `<ul>${p.in_common.map((r) => `<li>${esc(r.text)}</li>`).join("")}</ul>`
+        : "<p>Nothing yet. Save a profile to see overlaps.</p>"}
+    </article>
+    <article>
+      <h4>Background</h4>
+      <p><strong>Education:</strong> ${list(p.education)}</p>
+      <p><strong>Past companies:</strong> ${list(p.past_companies)}</p>
+    </article>
+    <article>
+      <h4>${esc(c.name)}</h4>
+      <p>${esc(c.description)}</p>
+      <p><small>${esc(c.sector)} · ${esc(c.stage)} · ${esc(c.city)} · founded ${esc(c.founded_year)}</small></p>
+      <p><strong>Why it's on the list:</strong> ${esc(c.why_included)}</p>
+      <p><small>Source: ${esc(c.source)}</small></p>
+    </article>
+    <a role="button" href="/email/${p.id}">Draft email</a>`;
+}).catch((e) => {
+  $("box").removeAttribute("aria-busy");
+  $("box").innerHTML = `<p>${esc(e.message)}. <a href="/matches">Back to matches</a></p>`;
+});
+</script>
+{% endblock %}

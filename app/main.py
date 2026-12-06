@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from starlette.applications import Starlette
@@ -5,13 +6,13 @@ from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
-from contextlib import asynccontextmanager
+
 from app.db import init_db
-from app.routes.profile import extract, save_profile, get_profile
-from app.routes.matches import run_matches, get_matches
-from app.routes.people import get_person
-from app.routes.email import draft_email, update_email, send_email
+from app.routes.email import draft_email, send_email, update_email
+from app.routes.matches import get_matches, run_matches
 from app.routes.outreach import list_outreach, update_outreach
+from app.routes.people import get_person
+from app.routes.profile import extract, get_profile, save_profile
 
 BASE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=BASE / "templates")
@@ -21,13 +22,23 @@ async def health(request):
     return JSONResponse({"status": "ok"})
 
 
-async def home(request):
-    return templates.TemplateResponse(request, "index.html", {})
+def page(name):
+    async def handler(request):
+        return templates.TemplateResponse(
+            request, name, {"id": request.path_params.get("id")}
+        )
+    return handler
 
 
 routes = [
     Route("/health", health),
-    Route("/", home),
+    # pages
+    Route("/", page("index.html")),
+    Route("/matches", page("matches.html")),
+    Route("/person/{id:int}", page("person.html")),
+    Route("/email/{id:int}", page("email.html")),
+    Route("/tracker", page("tracker.html")),
+    # api
     Route("/api/profile/extract", extract, methods=["POST"]),
     Route("/api/profile", save_profile, methods=["POST"]),
     Route("/api/profile", get_profile, methods=["GET"]),
@@ -45,7 +56,7 @@ routes = [
 
 @asynccontextmanager
 async def lifespan(app):
-    init_db()  # runs once when the server starts
+    init_db()
     yield
 
 

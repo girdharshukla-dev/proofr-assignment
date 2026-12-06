@@ -1,2 +1,95 @@
-<h1>Proofr Outreach</h1>
-<p>It works.</p>
+{% extends "base.html" %}
+{% block content %}
+<h2>Your profile</h2>
+
+<article>
+  <label>Upload your CV (PDF) to pre-fill the form
+    <input type="file" id="cv" accept="application/pdf">
+  </label>
+  <button id="extract" type="button">Extract from CV</button>
+  <p id="extract-msg"><small>Optional. You can also fill the form by hand.</small></p>
+</article>
+
+<form id="form">
+  <label>Name <input id="name" required></label>
+  <label>Email <input id="email"></label>
+  <label>City <input id="city"></label>
+  <label>Education <small>(one per line: institution | degree | year)</small>
+    <textarea id="education" rows="3"></textarea></label>
+  <label>Experience <small>(one per line: company | role | years)</small>
+    <textarea id="experience" rows="3"></textarea></label>
+  <label>Skills <small>(comma separated)</small> <input id="skills"></label>
+  <label>Interests <small>(comma separated, e.g. fintech, ai)</small> <input id="interests"></label>
+  <label>Target roles <small>(comma separated)</small> <input id="target_roles"></label>
+  <button type="submit">Save and find people</button>
+  <p id="msg"></p>
+</form>
+{% endblock %}
+
+{% block script %}
+<script>
+const lines = (t) => t.split("\n").map((s) => s.trim()).filter(Boolean);
+const csv = (t) => t.split(",").map((s) => s.trim()).filter(Boolean);
+const parts = (l) => l.split("|").map((s) => s.trim());
+
+function fill(p) {
+  if (p.name !== undefined) $("name").value = p.name;
+  if (p.email !== undefined) $("email").value = p.email;
+  if (p.city !== undefined) $("city").value = p.city;
+  if (p.education) $("education").value = p.education
+    .map((e) => [e.institution, e.degree, e.year ?? ""].join(" | ")).join("\n");
+  if (p.experience) $("experience").value = p.experience
+    .map((e) => [e.company, e.role, e.years].join(" | ")).join("\n");
+  if (p.skills) $("skills").value = p.skills.join(", ");
+  if (p.interests) $("interests").value = p.interests.join(", ");
+  if (p.target_roles) $("target_roles").value = p.target_roles.join(", ");
+}
+
+function collect() {
+  return {
+    name: $("name").value.trim(),
+    email: $("email").value.trim(),
+    city: $("city").value.trim(),
+    education: lines($("education").value).map((l) => {
+      const [institution = "", degree = "", year = ""] = parts(l);
+      const y = parseInt(year);
+      return { institution, degree, year: Number.isInteger(y) ? y : null };
+    }),
+    experience: lines($("experience").value).map((l) => {
+      const [company = "", role = "", years = ""] = parts(l);
+      return { company, role, years };
+    }),
+    skills: csv($("skills").value),
+    interests: csv($("interests").value),
+    target_roles: csv($("target_roles").value),
+  };
+}
+
+$("extract").onclick = async () => {
+  const file = $("cv").files[0];
+  if (!file) { $("extract-msg").textContent = "Choose a PDF first."; return; }
+  $("extract-msg").textContent = "Reading your CV (this can take a few seconds)...";
+  const fd = new FormData();
+  fd.append("file", file);
+  try {
+    fill(await api("/api/profile/extract", { method: "POST", body: fd }));
+    $("extract-msg").textContent = "Done. Check the fields below and fix anything wrong.";
+  } catch (e) {
+    $("extract-msg").textContent = e.message + ". You can fill the form by hand.";
+  }
+};
+
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  $("msg").textContent = "Saving...";
+  try {
+    await api("/api/profile", { method: "POST", body: JSON.stringify(collect()) });
+    location.href = "/matches";
+  } catch (err) {
+    $("msg").textContent = err.message;
+  }
+};
+
+api("/api/profile").then(fill).catch(() => {});
+</script>
+{% endblock %}

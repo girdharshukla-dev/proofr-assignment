@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Outreach tracker</h2>
+<p id="empty" hidden>Nothing sent yet. Send an email from the <a href="/matches">matches</a> page.</p>
+<table>
+  <thead><tr><th>Person</th><th>Email</th><th>Status</th><th>Notes</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p id="msg"></p>
+{% endblock %}
+
+{% block script %}
+<script>
+const STATUSES = ["sent", "replied", "no_response", "meeting_booked"];
+
+api("/api/outreach").then((d) => {
+  if (!d.items.length) { $("empty").hidden = false; return; }
+  $("rows").innerHTML = d.items.map((i) => `
+    <tr>
+      <td>${esc(i.person.name)}<br><small>${esc(i.company)}</small></td>
+      <td>${esc(i.subject)}<br><small>${esc(i.sent_at)}</small></td>
+      <td><select data-id="${i.email_id}" data-f="status">
+        ${STATUSES.map((s) => `<option ${s === i.status ? "selected" : ""}>${s}</option>`).join("")}
+      </select></td>
+      <td><input data-id="${i.email_id}" data-f="notes" value="${esc(i.notes)}"></td>
+    </tr>`).join("");
+}).catch((e) => ($("msg").textContent = e.message));
+
+$("rows").addEventListener("change", async (e) => {
+  const t = e.target;
+  if (!t.dataset.id) return;
+  try {
+    await api(`/api/outreach/${t.dataset.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ [t.dataset.f]: t.value }),
+    });
+    $("msg").textContent = "Saved.";
+  } catch (err) { $("msg").textContent = err.message; }
+});
+</script>
+{% endblock %}

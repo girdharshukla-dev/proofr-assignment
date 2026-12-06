@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Email</h2>
+<p id="status" aria-busy="true">Writing the draft (this can take a few seconds)...</p>
+
+<form id="form" hidden>
+  <p>To: <strong id="to"></strong></p>
+  <label>Subject <input id="subject"></label>
+  <label>Body <textarea id="body" rows="14"></textarea></label>
+  <details>
+    <summary>Facts this draft was built from</summary>
+    <ul id="facts"></ul>
+  </details>
+  <div class="grid">
+    <button type="button" id="save" class="secondary">Save edits</button>
+    <button type="button" id="send">Send (test mode)</button>
+  </div>
+  <p id="msg"></p>
+</form>
+{% endblock %}
+
+{% block script %}
+<script>
+const personId = {{ id }};
+let email;
+
+function render() {
+  $("status").hidden = true;
+  $("form").hidden = false;
+  $("to").textContent = email.to || "email not found";
+  $("subject").value = email.subject;
+  $("body").value = email.body;
+  $("facts").innerHTML = email.facts_used.map((f) => `<li>${esc(f.text)}</li>`).join("");
+  const sent = email.status !== "draft";
+  ["subject", "body", "save", "send"].forEach((k) => ($(k).disabled = sent));
+  if (sent) $("msg").innerHTML = 'Sent (test mode). Nothing was delivered. <a href="/tracker">View tracker</a>';
+}
+
+const putEdits = () => api(`/api/emails/${email.email_id}`, {
+  method: "PUT",
+  body: JSON.stringify({ subject: $("subject").value, body: $("body").value }),
+});
+
+$("save").onclick = async () => {
+  try { await putEdits(); $("msg").textContent = "Saved."; }
+  catch (e) { $("msg").textContent = e.message; }
+};
+
+$("send").onclick = async () => {
+  try {
+    await putEdits();
+    await api(`/api/emails/${email.email_id}/send`, { method: "POST" });
+    email.status = "sent";
+    render();
+  } catch (e) { $("msg").textContent = e.message; }
+};
+
+api("/api/emails/draft", { method: "POST", body: JSON.stringify({ person_id: personId }) })
+  .then((e) => { email = e; render(); })
+  .catch((e) => {
+    $("status").removeAttribute("aria-busy");
+    $("status").innerHTML = `${esc(e.message)}. <a href="/matches">Back to matches</a>`;
+  });
+</script>
+{% endblock %}
